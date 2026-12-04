@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the app's own pages may do: call the api command and listen for reload events.",
+  "windows": ["main", "quick"],
+  "permissions": ["core:default"]
+}

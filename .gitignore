@@ -1,0 +1,23 @@
+# build output
+/target/
+/app/gen/
+
+# Never commit client data. The app refuses to keep its data folder inside this project,
+# and these patterns catch anything that slips in anyway.
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.xlsx
+*.xls
+*.csv
+APPIC Tracker Data/
+backups/
+exports/
+
+# editors and OS clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

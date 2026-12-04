@@ -1,0 +1,24 @@
+[package]
+name = "appic-hours"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.92"
+description = "APPIC Hours — log practicum hours, get AAPI-ready totals."
+license = "MIT"
+default-run = "appic-hours"
+
+[lib]
+name = "appic_hours_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tracker_core = { path = "../core" }
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

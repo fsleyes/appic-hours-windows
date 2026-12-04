@@ -1,0 +1,67 @@
+# Builds the Windows installer and the Mac app, then attaches them to a draft GitHub Release.
+#
+# To publish a version: bump "version" in app/tauri.conf.json, commit, then
+#   git tag v1.0.0 && git push origin v1.0.0
+# (or run this workflow by hand from the Actions tab). Check the draft release, then click Publish.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Core tests
+        run: cargo test -p tracker_core
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: --bundles nsis
+          - platform: macos-latest
+            args: --target universal-apple-darwin --bundles app,dmg
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install the Tauri CLI
+        uses: taiki-e/install-action@v2
+        with:
+          tool: tauri-cli@2
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: app
+          tauriScript: cargo tauri
+          args: ${{ matrix.args }}
+          tagName: v__VERSION__
+          releaseName: APPIC Hours v__VERSION__
+          releaseBody: |
+            **Windows:** download `APPIC.Hours_<version>_x64-setup.exe` and double-click it.
+            **Mac:** download the `.dmg`, open it and drag APPIC Hours into Applications.
+
+            The first time you open it, Windows or macOS will warn that the app is from an unknown
+            developer. See the README's **Install** section for the two clicks that get past it.
+          releaseDraft: true
+          prerelease: false
