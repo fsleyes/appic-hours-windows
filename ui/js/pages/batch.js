@@ -176,7 +176,7 @@ SHEETS.batchClients = function BatchClientsSheet() {
               <button class="btn plain icon" style=${`width:20px;height:20px;${r.closed ? 'color:var(--red)' : ''}`}
                 title=${r.closed ? `Will be added with the case closed${r.closedOn ? ` (${Day.medium(r.closedOn)})` : ''} — click to keep it open` : 'Click to add this client with their case already closed'}
                 onClick=${() => setRows(rows.map(x => (x.id === r.id ? { ...x, closed: !x.closed } : x)))}>${Icon('lock')}</button>
-              ${r.kind ? html`<span title=${`${r.kind === 'therapy' ? 'Therapy' : 'Assessment'} client (from the imported file)`} style=${`color:${r.kind === 'therapy' ? 'var(--blue)' : 'var(--purple)'}`}>${Icon(r.kind === 'therapy' ? 'intervention' : 'assessment')}</span>` : null}
+              ${r.kind ? html`<span title=${`${r.kind === 'therapy' ? 'Therapy' : 'Assessment'} client (from the imported file)`} style=${`color:${r.kind === 'therapy' ? CAT_COLOR.intervention : CAT_COLOR.assessment}`}>${Icon(r.kind === 'therapy' ? 'intervention' : 'assessment')}</span>` : null}
             </span></td>
             ${keys.map((k, i) => {
               const err = parsed[r.id] && parsed[r.id].errors[k];

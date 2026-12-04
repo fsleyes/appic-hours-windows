@@ -268,7 +268,8 @@ async function start() {
   window.addEventListener('contextmenu', ev => { if (!ev.target.closest('input,textarea')) ev.preventDefault(); });
   try { await boot(); } catch (e) { set({ alert: errText(e) }); }
   detectMica();
-  on('changed', async () => {
+  on('changed', async method => {
+    if (method === 'setAppearance') { await refreshStatus(); return; }   // nothing else changed
     if (!S.status || !S.status.ready) await refreshStatus();
     if (S.status && S.status.ready) await reload();
   });

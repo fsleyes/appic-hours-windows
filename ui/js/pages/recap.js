@@ -35,7 +35,7 @@ SHEETS.recap = function RecapSheet({ friday: start }) {
     for (const n of x.totalMilestones) h.push(['seal', 'var(--orange)', `You passed ${n} total hours`]);
     for (const n of x.directMilestones) h.push(['sparkles', 'var(--yellow)', `You passed ${n} direct-contact hours`]);
     if (x.newPeople.length) h.push(['person', 'var(--blue)', `First session with ${listJoin(x.newPeople)}`]);
-    if (x.instruments.length) h.push(['assessment', 'var(--purple)', `Administered ${listJoin(x.instruments.map(i => (i.count > 1 ? `${i.name} ×${i.count}` : i.name)))}`]);
+    if (x.instruments.length) h.push(['assessment', CAT_COLOR.assessment, `Administered ${listJoin(x.instruments.map(i => (i.count > 1 ? `${i.name} ×${i.count}` : i.name)))}`]);
     const days = Object.entries(x.byDay).filter(([, m]) => m > 0);
     if (days.length > 1) {
       const [d, m] = days.reduce((a, b) => (b[1] > a[1] ? b : a));

@@ -59,7 +59,7 @@ function Detail({ sup }) {
     </div>
     <div class="row" style="gap:12px;align-items:stretch">
       <${StatCard} title="Total supervision" value=${Day.hrs(sup.minutes)} icon=${CAT_ICON.supervision} color=${sv}/>
-      <${StatCard} title="Individual" value=${Day.hrs(sup.individualMinutes)} icon="person" color="var(--orange)"/>
+      <${StatCard} title="Individual" value=${Day.hrs(sup.individualMinutes)} icon="person" color=${sv}/>
       <${StatCard} title="Group" value=${Day.hrs(sup.groupMinutes)} icon="people3" color="#a2845e"/>
     </div>
     <div class="card p0 col" style="flex:1;min-height:200px">

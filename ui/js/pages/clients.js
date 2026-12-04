@@ -3,7 +3,7 @@ import { html, useState, useEffect } from '../vendor/preact-htm.js';
 import { call } from '../api.js';
 import * as Day from '../day.js';
 import {
-  S, set, run, SHEETS, openSheet, closeSheet, openMenu, ask, showToast, startLog, sameWho, label, client, group, activeSites, activeInstruments,
+  S, set, run, SHEETS, openSheet, closeSheet, openMenu, ask, showToast, startLog, sameWho, label, client, group, activeSites, activeInstruments, CAT_COLOR,
 } from '../store.js';
 import {
   Icon, Avatar, Pill, Seg, Chip, Select, Sheet, SheetFoot, GBox, GRow, TextInput, DateInput, Toggle, Empty, EntryTable,
@@ -128,7 +128,7 @@ function Detail({ who }) {
         <div class="row" style="gap:10px"><span style="font:700 26px var(--font-round)">${name}</span>
           ${closed ? html`<${Pill} text=${`Closed ${Day.medium(x.closedOn)}`} color="var(--red)" icon="lock"/>` : html`<${Pill} text="Open" color="var(--green)" icon="circle"/>`}</div>
         <div class="row wrap" style="gap:6px">
-          ${c ? [html`<${Pill} key="k" text=${KIND_LABEL[c.kind]} color=${c.kind === 'therapy' ? 'var(--blue)' : 'var(--purple)'} icon=${KIND_ICON[c.kind]}/>`,
+          ${c ? [html`<${Pill} key="k" text=${KIND_LABEL[c.kind]} color=${c.kind === 'therapy' ? CAT_COLOR.intervention : CAT_COLOR.assessment} icon=${KIND_ICON[c.kind]}/>`,
             html`<${Pill} key="s" text=${c.siteName} icon="building"/>`, html`<${Pill} key="a" text=${c.ageGroup}/>`,
             c.gender ? html`<${Pill} key="g" text=${c.gender}/>` : null, c.race ? html`<${Pill} key="r" text=${c.race}/>` : null,
             c.orientation ? html`<${Pill} key="o" text=${c.orientation}/>` : null,
@@ -305,7 +305,7 @@ function ReportsTab({ c }) {
             if (ev.button) return;
             if (ev.metaKey || ev.ctrlKey) { const n = new Set(sel); n.has(r.id) ? n.delete(r.id) : n.add(r.id); setSel(n); } else setSel(new Set([r.id]));
           }} onDblClick=${() => edit(r)} onContextMenu=${ev => menu(ev, r)}>
-          <td>${Day.medium(r.date)}</td><td><${Pill} text=${r.reportType} color=${r.reportType === 'Integrated Report' ? 'var(--purple)' : null}/></td>
+          <td>${Day.medium(r.date)}</td><td><${Pill} text=${r.reportType} color=${r.reportType === 'Integrated Report' ? CAT_COLOR.assessment : null}/></td>
           <td>${r.purpose}</td><td class="muted">${r.instruments || ''}</td><td class="muted">${r.note || ''}</td></tr>`)}</tbody></table>`
         : html`<${Empty} icon="doc" title="No reports" text="Record each assessment report once it's written."/>`}
     </div>
@@ -341,7 +341,7 @@ SHEETS.report = function ReportSheet({ client: c, report }) {
       html`<${GRow} key="t" label="Type"><${Seg} value=${type} onChange=${setType} options=${[...V.reportTypes].reverse().map(t => [t, t])}/></${GRow}>`,
       html`<${GRow} key="p" label="Purpose"><${Seg} value=${purpose} onChange=${setPurpose} options=${V.assessmentPurposes.map(p => [p, p])}/></${GRow}>`,
       html`<${GRow} key="i" label="Instruments" top><div class="chips" style="justify-content:flex-end;max-width:320px">${activeInstruments().map(i =>
-        html`<${Chip} key=${i.id} text=${i.name} on=${inst.includes(i.id)} color="var(--purple)" onClick=${() => setInst(inst.includes(i.id) ? inst.filter(x => x !== i.id) : [...inst, i.id])}/>`)}</div></${GRow}>`,
+        html`<${Chip} key=${i.id} text=${i.name} on=${inst.includes(i.id)} color=${CAT_COLOR.assessment} onClick=${() => setInst(inst.includes(i.id) ? inst.filter(x => x !== i.id) : [...inst, i.id])}/>`)}</div></${GRow}>`,
       html`<${GRow} key="n" label="Note"><${TextInput} value=${note} onInput=${setNote} placeholder="Optional"/></${GRow}>`] })}</div>
   </${Sheet}>`;
 };

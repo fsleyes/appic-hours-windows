@@ -708,7 +708,7 @@ fn pause_keeps_past_occurrences_and_resume_skips_the_paused_weeks() {
 fn opening_never_creates_the_export_folder() {
     let dir = tmp("dirs");
     let cfg = config::AppConfig { data_dir: Some(dir.join("data").to_string_lossy().into()),
-                                  export_dir: Some(dir.join("nowhere/exports").to_string_lossy().into()) };
+                                  export_dir: Some(dir.join("nowhere/exports").to_string_lossy().into()), ..Default::default() };
     cfg.ensure_dirs().unwrap();
     assert!(dir.join("data/backups").is_dir());
     assert!(!dir.join("nowhere").exists(), "the export folder is made at export time");

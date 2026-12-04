@@ -7,7 +7,7 @@ import { Icon, CAT_ICON, Seg, Select, Pill, CardTitle, StatCard, Progress, DateI
 
 const RANGES = [['w4', '4 weeks', 4], ['w8', '8 weeks', 8], ['w12', '12 weeks', 12], ['w16', '16 weeks', 16], ['m6', '6 months', 26],
   ['y1', '1 year', 52], ['all', 'All time'], ['custom', 'Custom…']];
-const METRIC_COLOR = { intervention: 'var(--blue)', assessment: 'var(--purple)', direct: '#e5487f', supervision: 'var(--orange)', support: 'var(--teal)', total: 'var(--indigo)' };
+const METRIC_COLOR = { ...CAT_COLOR, direct: '#e5487f', total: 'var(--indigo)' };
 const METRIC_ICON = { intervention: 'intervention', assessment: 'assessment', direct: 'person', supervision: 'supervision', support: 'support', total: 'stack' };
 
 function st() {

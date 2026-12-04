@@ -54,8 +54,8 @@ Windows, `~/Documents/APPIC Tracker Data` on a Mac). That folder holds one SQLit
 - **Use pseudonyms or codes only.** Never enter client names, birthdates or contact details.
 - The app refuses to keep data inside its own install folder, and `.gitignore` blocks
   database and spreadsheet files, so client data can't end up in this repository by accident.
-- A small `config.json` stores only the paths of your data and export folders
-  (`%APPDATA%\APPIC Hours\` on Windows, `~/Library/Application Support/APPIC Hours/` on a Mac).
+- A small `config.json` stores only the paths of your data and export folders, plus your
+  appearance settings (`%APPDATA%\APPIC Hours\` on Windows, `~/Library/Application Support/APPIC Hours/` on a Mac).
 
 ## What's in it
 
@@ -68,7 +68,7 @@ Windows, `~/Documents/APPIC Tracker Data` on a Mac). That folder holds one SQLit
 | **Calendar** | Month, week and year views of logged, planned and recurring sessions. |
 | **Recurring** | Weekly sessions that show up under To Confirm on their date; pause or delete them. |
 | **AAPI Summary** | Every AAPI category with Doctoral / Terminal Master's / Total columns, demographics, instruments, sites, anticipated hours, **Goals** with projected finish dates, and a weekly chart. Pick an "as of" date, or use **Sept 30 Cutoff**. **Export to Excel**. |
-| **Setup** | Sites, supervisors, semesters, assessment instruments, internship start date, data and export folders, backups. |
+| **Setup** | Sites, supervisors, semesters, assessment instruments, internship start date, **appearance** (light, dark or match the system, and the color of each category: pick a preset such as Colorblind-safe, or set any hex code), data and export folders, backups. |
 | **Quick Log** | Click the tray / menu-bar icon to log a session without opening the main window. |
 
 You also get:

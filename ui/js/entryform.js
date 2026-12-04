@@ -143,7 +143,7 @@ export function EntryForm({ draft: d, onChange, mode = 'log', lockCategory = fal
       </${Field}>`,
       html`<${Field} key="inst" label="Instruments" top>
         <div class="chips">
-          ${activeInstruments().map(i => html`<${Chip} key=${i.id} text=${i.name} on=${d.instrumentIds.includes(i.id)} color="var(--purple)"
+          ${activeInstruments().map(i => html`<${Chip} key=${i.id} text=${i.name} on=${d.instrumentIds.includes(i.id)} color=${CAT_COLOR.assessment}
             onClick=${() => put({ instrumentIds: d.instrumentIds.includes(i.id) ? d.instrumentIds.filter(x => x !== i.id) : [...d.instrumentIds, i.id] })}/>`)}
           ${adding ? html`<span class="row" style="gap:6px">
               <${TextInput} cls="" style="width:200px" value=${newInst} onInput=${setNewInst} placeholder="Instrument name, e.g. WAIS-IV" autofocus onEnter=${addInstrument}/>

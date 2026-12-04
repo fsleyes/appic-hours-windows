@@ -16,7 +16,41 @@ export const SECTIONS = [
 
 export const CATS = ['intervention', 'assessment', 'supervision', 'support'];
 export const CAT_LABEL = { intervention: 'Intervention', assessment: 'Assessment', supervision: 'Supervision', support: 'Support' };
-export const CAT_COLOR = { intervention: 'var(--blue)', assessment: 'var(--purple)', supervision: 'var(--orange)', support: 'var(--teal)' };
+/** Category colors are CSS variables, so a custom color (Setup → Appearance) shows up everywhere at once. */
+export const CAT_COLOR = { intervention: 'var(--cat-intervention)', assessment: 'var(--cat-assessment)', supervision: 'var(--cat-supervision)', support: 'var(--cat-support)' };
+/** Ready-made category palettes. "Default" stores no colors, so the built-in ones adjust for light and dark mode. */
+export const COLOR_PRESETS = [
+  { id: 'default', name: 'Default', colors: {} },
+  { id: 'colorblind', name: 'Colorblind-safe', colors: { intervention: '#0072b2', assessment: '#cc79a7', supervision: '#e69f00', support: '#009e73' } },
+  { id: 'vivid', name: 'Vivid', colors: { intervention: '#0070f3', assessment: '#c026d3', supervision: '#f97316', support: '#10b981' } },
+  { id: 'jewel', name: 'Jewel', colors: { intervention: '#1e40af', assessment: '#7e22ce', supervision: '#b45309', support: '#047857' } },
+  { id: 'earth', name: 'Earth', colors: { intervention: '#3d6b8c', assessment: '#8c4f6b', supervision: '#b5652a', support: '#5f8a3a' } },
+  { id: 'muted', name: 'Muted', colors: { intervention: '#5b7db1', assessment: '#9b6fb0', supervision: '#c98a4b', support: '#4f9a94' } },
+];
+
+/** Put the saved theme and category colors on the page. Runs in every window (main and Quick Log). */
+export function applyAppearance(a) {
+  const root = document.documentElement;
+  const theme = (a && a.theme) || 'system';
+  if (theme === 'system') delete root.dataset.theme; else root.dataset.theme = theme;
+  for (const c of CATS) {
+    const hex = a && a.colors && a.colors[c];
+    if (hex) root.style.setProperty(`--cat-${c}`, hex); else root.style.removeProperty(`--cat-${c}`);
+  }
+}
+
+/** A CSS color as "#rrggbb", as it currently renders (so a built-in color reflects light / dark mode). */
+export function resolvedHex(cssColor) {
+  const probe = document.createElement('span');
+  probe.style.color = cssColor;
+  probe.style.display = 'none';
+  document.body.appendChild(probe);
+  const rgb = getComputedStyle(probe).color;
+  probe.remove();
+  const m = rgb.match(/[\d.]+/g);
+  if (!m || m.length < 3) return '#000000';
+  return '#' + m.slice(0, 3).map(x => Math.round(+x).toString(16).padStart(2, '0')).join('');
+}
 export const PRESETS = [[30, '30m'], [45, '45m'], [50, '50m'], [60, '1h'], [90, '1.5h'], [120, '2h'], [180, '3h']];
 export const shortModality = m => ({ 'Telehealth (video)': 'Video', Telephone: 'Phone' })[m] || m;
 export const modalityIcon = m => ({ 'Telehealth (video)': 'video', Telephone: 'phone' })[m] || 'person';
@@ -85,11 +119,16 @@ export const whoKey = w => (w ? `${w.kind[0]}${w.id}` : '-');
 // ---- lifecycle ----
 export async function boot() {
   const [status, vocab] = await Promise.all([call('status'), call('vocab')]);
+  applyAppearance(status.appearance);
   set({ status, vocab });
   if (status.ready) await reload();
 }
 
-export async function refreshStatus() { set({ status: await call('status') }); }
+export async function refreshStatus() {
+  const status = await call('status');
+  applyAppearance(status.appearance);
+  set({ status });
+}
 
 /** After midnight, move the Log and Quick Log dates to today — unless you picked a date yourself. */
 export function rollDraftDates() {

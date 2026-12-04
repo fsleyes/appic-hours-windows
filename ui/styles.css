@@ -1,10 +1,12 @@
-/* APPIC Hours — one stylesheet. Light and dark follow the system. On Windows 11 the window
-   sits on Mica, so the sidebar and page background turn see-through (body.mica). */
+/* APPIC Hours — one stylesheet. Light and dark follow the system unless Setup → Appearance picks
+   one (data-theme on <html>). Category colors are --cat-*; custom ones are set inline on <html>.
+   On Windows 11 the window sits on Mica, so the sidebar and page background turn see-through (body.mica). */
 
 :root {
   --blue: #0a7aff; --purple: #a550d9; --orange: #f08c00; --teal: #1aa6b7;
   --green: #28a745; --red: #e5484d; --indigo: #5b5bd6; --yellow: #e2a400;
   --accent: var(--blue);
+  --cat-intervention: var(--blue); --cat-assessment: var(--purple); --cat-supervision: var(--orange); --cat-support: var(--teal);
   --bg: #f4f5f7; --sidebar: #eceef1; --card: #ffffff; --card-2: #f7f8fa;
   --text: #1d1d1f; --text-2: #6b6f76; --text-3: #9a9ea5;
   --line: rgba(0,0,0,.10); --line-2: rgba(0,0,0,.06);
@@ -18,8 +20,22 @@
   --font-round: "Segoe UI Variable Display", "SF Pro Rounded", ui-rounded, "Segoe UI", -apple-system, system-ui, sans-serif;
   color-scheme: light dark;
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --blue: #3b93ff; --purple: #bf6ef0; --orange: #ffa53a; --teal: #3cc3d4;
+  --green: #3fbf5f; --red: #ff6369; --indigo: #8484ff; --yellow: #f5c542;
+  --bg: #1c1c1e; --sidebar: #242427; --card: #2a2a2d; --card-2: #313134;
+  --text: #f2f2f4; --text-2: #a3a3aa; --text-3: #76767d;
+  --line: rgba(255,255,255,.12); --line-2: rgba(255,255,255,.07);
+  --field: #1f1f22; --field-line: rgba(255,255,255,.16);
+  --hover: rgba(255,255,255,.06); --press: rgba(255,255,255,.1);
+  --glass: rgba(50,50,54,.66); --glass-line: rgba(255,255,255,.12);
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 2px 10px rgba(0,0,0,.2);
+  --shadow-lg: 0 16px 48px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.3);
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --blue: #3b93ff; --purple: #bf6ef0; --orange: #ffa53a; --teal: #3cc3d4;
     --green: #3fbf5f; --red: #ff6369; --indigo: #8484ff; --yellow: #f5c542;
     --bg: #1c1c1e; --sidebar: #242427; --card: #2a2a2d; --card-2: #313134;
@@ -153,6 +169,12 @@ kbd { font: 11px var(--font); color: var(--text-3); }
 .cat-tab.compact .ic { width: 13px; height: 13px; flex: none; }
 .cat-tab:hover { background: var(--hover); }
 .cat-tab.on { background: var(--c); color: #fff; font-weight: 650; border-color: color-mix(in srgb, var(--c) 75%, #000 25%); box-shadow: 0 3px 12px color-mix(in srgb, var(--c) 35%, transparent); }
+/* Text on a filled color: black on very light colors (a pale custom color, say), white otherwise. */
+@supports (color: oklch(from red l c h)) {
+  .btn.primary:not(.danger) { color: oklch(from var(--tint, var(--accent)) clamp(0, (0.82 - l) * 1000, 1) 0 0); }
+  .chip.on { color: oklch(from var(--c, var(--accent)) clamp(0, (0.82 - l) * 1000, 1) 0 0); }
+  .cat-tab.on { color: oklch(from var(--c) clamp(0, (0.82 - l) * 1000, 1) 0 0); }
+}
 .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500;
   color: var(--c, var(--text-2)); background: color-mix(in srgb, var(--c, var(--text-2)) 13%, transparent); white-space: nowrap; }
 .pill .ic { width: 12px; height: 12px; }
@@ -258,3 +280,17 @@ table.t tbody tr { cursor: default; }
 .quick { height: 100vh; overflow: auto; padding: 16px; background: var(--bg); display: flex; flex-direction: column; gap: 14px; }
 body.quickwin { border-radius: 12px; }
 svg.ic.big { width: 64px; height: 64px; stroke-width: 1.3; }
+
+/* Setup → Appearance */
+.presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.preset { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; padding: 9px 11px; border-radius: 10px; background: var(--card);
+  border: 1px solid var(--line); cursor: default; text-align: left; font-weight: 550; }
+.preset:hover { background: var(--hover); }
+.preset.on { border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--card)); padding: 8.5px 10.5px; }
+.swatches { display: flex; gap: 4px; }
+.swatches span { width: 18px; height: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+input[type=color].swatch { width: 36px; height: 28px; padding: 0; border: 1px solid var(--field-line); border-radius: 7px; background: var(--field); cursor: default; flex: none; }
+input[type=color].swatch::-webkit-color-swatch-wrapper { padding: 3px; }
+input[type=color].swatch::-webkit-color-swatch { border: none; border-radius: 4px; }
+input.hex { width: 92px; flex: none; font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace; }
+input.hex.bad, input.hex.bad:focus { border-color: var(--red); box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 22%, transparent); }

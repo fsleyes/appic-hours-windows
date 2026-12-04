@@ -33,9 +33,15 @@ fn show_main(app: &AppHandle, section: Option<&str>) {
     if let Some(q) = app.get_webview_window("quick") { let _ = q.hide(); }
 }
 
+/// The light / dark setting from Setup → Appearance (`None` follows the computer).
+fn chosen_theme(app: &AppHandle) -> Option<tauri::Theme> {
+    app.state::<Mutex<AppState>>().lock().ok().and_then(|st| api::native_theme(&st.config.appearance))
+}
+
 fn main_window(app: &AppHandle) -> tauri::Result<()> {
     let b = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
         .title("APPIC Hours")
+        .theme(chosen_theme(app))
         .inner_size(1280.0, 860.0)
         .min_inner_size(1080.0, 700.0)
         .center()
@@ -60,6 +66,7 @@ fn quick_window(app: &AppHandle) -> tauri::Result<tauri::WebviewWindow> {
     if let Some(w) = app.get_webview_window("quick") { return Ok(w); }
     let w = WebviewWindowBuilder::new(app, "quick", WebviewUrl::App("index.html#quick".into()))
         .title("Quick Log")
+        .theme(chosen_theme(app))
         .inner_size(QUICK_W, QUICK_H)
         .resizable(false)
         .decorations(false)
@@ -113,6 +120,7 @@ pub fn run() {
             let h = app.handle().clone();
             #[cfg(target_os = "macos")]
             app.set_menu(Menu::default(&h)?)?;           // Edit menu: copy / paste / undo in text fields
+            h.set_theme(chosen_theme(&h));
             main_window(&h)?;
             let open = MenuItem::with_id(&h, "open", "Open APPIC Hours", true, None::<&str>)?;
             let quick = MenuItem::with_id(&h, "quick", "Quick Log…", true, None::<&str>)?;

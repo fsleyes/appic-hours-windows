@@ -1,9 +1,10 @@
-// Setup: sites, supervisors, semesters, instruments, internship date, data folder.
-import { html, useState } from '../vendor/preact-htm.js';
+// Setup: sites, supervisors, semesters, instruments, internship date, appearance, data folder.
+import { html, useState, useRef } from '../vendor/preact-htm.js';
 import { call, errText } from '../api.js';
 import * as Day from '../day.js';
-import { S, set, run, SHEETS, openSheet, closeSheet, openMenu, ask, showToast, refreshStatus, reload, semContains, activeSites } from '../store.js';
-import { Icon, Avatar, Pill, Seg, Select, Sheet, SheetFoot, GBox, GRow, TextInput, DateInput, MenuButton, useLoad } from '../components.js';
+import { S, set, run, SHEETS, openSheet, closeSheet, openMenu, ask, showToast, refreshStatus, reload, semContains, activeSites,
+  CATS, CAT_LABEL, CAT_COLOR, COLOR_PRESETS, resolvedHex } from '../store.js';
+import { Icon, CAT_ICON, Avatar, Pill, Chip, CatBar, Seg, Select, Sheet, SheetFoot, GBox, GRow, TextInput, DateInput, MenuButton, useLoad } from '../components.js';
 
 const siteDates = s => (s.startDate && s.endDate ? `${Day.medium(s.startDate)} – ${Day.medium(s.endDate)}`
   : s.startDate ? `since ${Day.medium(s.startDate)}` : s.endDate ? `until ${Day.medium(s.endDate)}` : '');
@@ -64,7 +65,7 @@ export function SetupPage() {
 
     ${GBox({ head: 'Assessment Instruments', foot: 'Right-click an instrument to rename or hide it.', children: [
       html`<div class="gr"><div class="chips">${d.instruments.map(i => html`<span key=${i.id} class="chip" title="Right-click to rename or hide"
-          style=${`--c:var(--purple);background:color-mix(in srgb, var(--purple) ${i.active ? 14 : 5}%, transparent);${i.active ? '' : 'color:var(--text-2);text-decoration:line-through'}`}
+          style=${`--c:${CAT_COLOR.assessment};background:color-mix(in srgb, ${CAT_COLOR.assessment} ${i.active ? 14 : 5}%, transparent);${i.active ? '' : 'color:var(--text-2);text-decoration:line-through'}`}
           onContextMenu=${ev => openMenu(ev, [{ label: 'Rename…', icon: 'pencil', action: () => openSheet('renameInstrument', { inst: i }) },
             { label: i.active ? 'Hide' : 'Show', icon: i.active ? 'x' : 'check', action: () => run('updateInstrument', { id: i.id, name: i.name, active: !i.active }) }])}>${i.name}</span>`)}</div></div>`,
       html`<div class="gr"><${TextInput} value=${newInst} onInput=${setNewInst} placeholder="e.g. WAIS-IV, PAI, SCID-5" onEnter=${addInstrument}/>
@@ -72,6 +73,8 @@ export function SetupPage() {
 
     ${GBox({ head: 'Internship', foot: 'Used to project anticipated hours on the AAPI Summary.', children:
       html`<${GRow} label="Internship start date"><${DateInput} value=${d.internshipStart} onChange=${v => run('setMeta', { key: 'internship_start', value: v })}/></${GRow}>` })}
+
+    <${AppearanceBox}/>
 
     ${GBox({ head: 'Data & Privacy', foot: html`<span class="row top" style="gap:6px">${Icon('lock')}<span>The app never stores client data inside itself. Daily backups are kept in the data folder (last 30). Use pseudonyms only — no names, birthdates or contact details.</span></span>`, children: [
       html`<${GRow} label="Data folder"><span class="ellipsis selectable" title=${st.dataDir} style="direction:rtl;text-align:left"><bdi>${st.dataDir}</bdi></span></${GRow}>`,
@@ -82,6 +85,111 @@ export function SetupPage() {
       html`<div class="gr"><button class="btn" onClick=${changeExport}>Change Export Folder…</button></div>`] })}
     <div class="tiny faint" style="text-align:center">APPIC Hours ${st.version}</div>
   </div>`;
+}
+
+// ---------- Appearance ----------
+
+const THEMES = [['system', 'Match System', 'display'], ['light', 'Light', 'sun'], ['dark', 'Dark', 'moon']];
+/** The built-in category colors (each has a light and a dark version). */
+const BUILTIN = { intervention: 'var(--blue)', assessment: 'var(--purple)', supervision: 'var(--orange)', support: 'var(--teal)' };
+
+/** "#3B82F6", "3b82f6", "#38f" → "#3b82f6"; anything else → null. */
+const toHex = t => {
+  const h = String(t).trim().replace(/^#/, '');
+  if (!/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h)) return null;
+  return '#' + (h.length === 3 ? [...h].map(c => c + c).join('') : h).toLowerCase();
+};
+const luminance = hex => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** WCAG contrast ratio, 1–21. A custom color under 2 against the page is hard to read as text. */
+const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+function AppearanceBox() {
+  const a = S.status.appearance || {};
+  const theme = a.theme || 'system', colors = a.colors || {};
+  const [live, setLive] = useState({});     // picker colors shown before they're saved
+  const [typed, setTyped] = useState({});   // hex codes being typed
+  const timer = useRef(null), pending = useRef({});
+  const without = (o, k) => { const x = { ...o }; delete x[k]; return x; };
+
+  /** Save a change on top of the latest saved setting. Every window repaints from the "changed" event. */
+  async function save(change) {
+    const cur = S.status.appearance || {};
+    try { await call('setAppearance', { appearance: { theme: cur.theme || 'system', colors: cur.colors || {}, ...change } }); }
+    catch (e) { set({ alert: errText(e) }); }
+    await refreshStatus();
+    setLive({});
+  }
+  function setColor(c, hex) {
+    clearTimeout(timer.current); pending.current = {};
+    setTyped(t => without(t, c));
+    const next = hex ? { ...(S.status.appearance.colors || {}), [c]: hex } : without(S.status.appearance.colors || {}, c);
+    return save({ colors: next });
+  }
+  /** Dragging in the color picker: repaint at once, save when it settles. */
+  function pick(c, hex) {
+    document.documentElement.style.setProperty(`--cat-${c}`, hex);
+    pending.current = { ...pending.current, [c]: hex };
+    setLive({ ...pending.current });
+    setTyped(t => without(t, c));
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const p = pending.current; pending.current = {};
+      save({ colors: { ...(S.status.appearance.colors || {}), ...p } });
+    }, 400);
+  }
+  function commitTyped(c, shown) {
+    if (typed[c] == null) return;
+    const h = toHex(typed[c]);
+    if (!h) return;                                  // leave it red until it's fixed
+    if (h === shown) setTyped(t => without(t, c)); else setColor(c, h);
+  }
+
+  const card = resolvedHex('var(--card)');
+  const darkBg = luminance(card) < 0.4;
+  const samePreset = p => CATS.every(c => (p.colors[c] || '') === (colors[c] || ''));
+  const preset = COLOR_PRESETS.find(samePreset);
+
+  const rows = CATS.map(c => {
+    const shown = live[c] || colors[c] || resolvedHex(BUILTIN[c]);
+    const bad = typed[c] != null && !toHex(typed[c]);
+    const note = bad ? html`<span style="color:var(--red)">Not a hex code. Use one like #3b82f6.</span>`
+      : (colors[c] || live[c]) && contrast(shown, card) < 2 ? html`<span style="color:var(--orange)">Hard to read as text on a ${darkBg ? 'dark' : 'light'} background</span>`
+      : colors[c] || live[c] ? 'Custom color' : 'Default — adjusts for light and dark mode';
+    return html`<div key=${c} class="gr">
+      <span style=${`color:${CAT_COLOR[c]};width:24px;display:inline-flex`}>${Icon(CAT_ICON[c])}</span>
+      <div class="col grow" style="gap:2px"><span style="font-weight:550">${CAT_LABEL[c]}</span><span class="small muted">${note}</span></div>
+      <input type="color" class="swatch" value=${shown} title=${`Pick a color for ${CAT_LABEL[c]}`} onInput=${ev => pick(c, ev.target.value)}/>
+      <input type="text" class=${'hex' + (bad ? ' bad' : '')} value=${typed[c] ?? shown} maxlength="7" spellcheck="false" aria-label=${`${CAT_LABEL[c]} hex code`}
+        title="A hex color code, like #3b82f6" onInput=${ev => setTyped({ ...typed, [c]: ev.target.value })}
+        onKeyDown=${ev => { if (ev.key === 'Enter') { ev.preventDefault(); commitTyped(c, shown); } }}
+        onBlur=${() => commitTyped(c, shown)}/>
+      <button class="btn sm" disabled=${!colors[c]} title="Go back to the built-in color" onClick=${() => setColor(c, null)}>Reset</button>
+    </div>`;
+  });
+
+  return GBox({ head: 'Appearance',
+    foot: 'Custom colors are used in both light and dark mode; the default colors adjust to each. These settings are saved on this computer, not in your data folder.',
+    children: [
+      html`<${GRow} key="t" label="Light or dark"><${Seg} value=${theme} onChange=${t => save({ theme: t })} options=${THEMES}/></${GRow}>`,
+      html`<div key="p" class="gr" style="align-items:flex-start"><label style="padding-top:9px">Category colors</label>
+        <div class="col grow" style="gap:6px"><div class="presets">${COLOR_PRESETS.map(p => html`<button key=${p.id} class=${'preset' + (samePreset(p) ? ' on' : '')}
+          title=${p.id === 'default' ? 'The built-in colors' : `${p.name}: ${CATS.map(c => `${CAT_LABEL[c]} ${p.colors[c]}`).join(', ')}`}
+          onClick=${() => { clearTimeout(timer.current); pending.current = {}; setTyped({}); save({ colors: p.colors }); }}>
+          <span class="swatches">${CATS.map(c => html`<span key=${c} style=${`background:${p.colors[c] || BUILTIN[c]}`}></span>`)}</span>
+          <span>${p.name}</span></button>`)}</div>
+          ${preset ? null : html`<span class="small muted">Using your own colors. Pick a preset to start over.</span>`}</div></div>`,
+      ...rows,
+      html`<div key="v" class="gr" style="align-items:flex-start"><label style="padding-top:5px">Preview</label>
+        <div class="col grow" style="gap:10px">
+          <div class="chips">${CATS.map(c => html`<${Chip} key=${c} text=${CAT_LABEL[c]} icon=${CAT_ICON[c]} on=${true} color=${CAT_COLOR[c]}/>`)}</div>
+          <div class="chips">${CATS.map(c => html`<${Pill} key=${c} text=${CAT_LABEL[c]} icon=${CAT_ICON[c]} color=${CAT_COLOR[c]}/>`)}</div>
+          <${CatBar} parts=${{ intervention: 40, assessment: 25, supervision: 20, support: 15 }}/>
+        </div></div>`,
+    ] });
 }
 
 SHEETS.site = function SiteSheet({ site }) {

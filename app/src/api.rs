@@ -80,6 +80,15 @@ pub fn is_read_only(method: &str) -> bool {
         | "templateCsv" | "slotOccurrences" | "firstEntryDate" | "parseClientRows" | "csvTable")
 }
 
+/// The window theme for an appearance setting: `None` follows the computer.
+pub fn native_theme(a: &config::Appearance) -> Option<tauri::Theme> {
+    match a.theme {
+        config::Theme::System => None,
+        config::Theme::Light => Some(tauri::Theme::Light),
+        config::Theme::Dark => Some(tauri::Theme::Dark),
+    }
+}
+
 fn platform() -> &'static str {
     if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" }
 }
@@ -95,6 +104,7 @@ pub fn call(app: &tauri::AppHandle, st: &mut AppState, method: &str, args: &Valu
                 "backupDir": c.backup_path(), "exportDir": c.export_path(), "customExportDir": c.export_dir,
                 "envOverride": std::env::var(config::ENV_DATA_DIR).ok(), "configFile": config::config_file(),
                 "platform": platform(), "version": env!("CARGO_PKG_VERSION"), "today": day::today(),
+                "appearance": c.appearance,
             }));
         }
         "vocab" => {
@@ -146,6 +156,15 @@ pub fn call(app: &tauri::AppHandle, st: &mut AppState, method: &str, args: &Valu
             st.open(false);
             if let Some(err) = &st.open_error { return Err(err.clone()); }
             return Ok(json!({"new": dir, "old": old}));
+        }
+        "setAppearance" => {
+            let a: config::Appearance = arg(args, "appearance")?;
+            let mut c = st.config.clone();
+            c.appearance = a.validated().map_err(e)?;
+            c.save().map_err(e)?;
+            app.set_theme(native_theme(&c.appearance));
+            st.config = c;
+            return j(&st.config.appearance);
         }
         "setExportFolder" => {
             let mut c = st.config.clone();
