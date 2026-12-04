@@ -38,6 +38,13 @@ fn chosen_theme(app: &AppHandle) -> Option<tauri::Theme> {
     app.state::<Mutex<AppState>>().lock().ok().and_then(|st| api::native_theme(&st.config.appearance))
 }
 
+/// Windows 11's Mica backdrop behind the main window (see body.mica in styles.css). It's built on
+/// every platform, not just Windows, so a Mac build catches any change in Tauri's API here too.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn mica() -> tauri::utils::config::WindowEffectsConfig {
+    tauri::window::EffectsBuilder::new().effect(tauri::window::Effect::Mica).build()
+}
+
 fn main_window(app: &AppHandle) -> tauri::Result<()> {
     let b = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
         .title("APPIC Hours")
@@ -47,9 +54,7 @@ fn main_window(app: &AppHandle) -> tauri::Result<()> {
         .center()
         .visible(true);
     #[cfg(windows)]
-    let b = b.transparent(true).effects(tauri::utils::config::WindowEffectsConfig {
-        effects: vec![tauri::window::Effect::Mica], state: None, radius: None, color: None,
-    });
+    let b = b.transparent(true).effects(mica());
     let w = b.build()?;
     let handle = app.clone();
     w.on_window_event(move |e| {
